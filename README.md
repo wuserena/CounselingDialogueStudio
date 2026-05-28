@@ -1,72 +1,195 @@
-# Counseling Dialogue Examples
+# Counseling Agent Simulation & Evaluation
 
-This repository contains example files for simulating conversations between a counseling agent and a student agent, along with evaluation artifacts used to review response quality.
+This repository simulates counseling dialogues between an AI counselor agent and student agents using the [TinyTroupe](https://github.com/microsoft/tinytroupe) multi-agent persona framework. Response quality is evaluated using dimensions adapted from **PERM: Psychology-grounded Empathetic Reward Modeling for Large Language Models**.
 
-The materials here are intended as examples and experiment outputs rather than a complete standalone application. The main focus is:
+---
 
-- counseling chat simulations
-- student support dialogue examples
-- evaluation scripts and result files
-- sample notebooks for interactive exploration
+## Overview
+
+The core idea is to simulate realistic counseling conversations by instantiating richly-defined personas — a school counselor and a student in distress — and then measuring how well the counselor responds across multiple psychological dimensions.
+
+Two student scenarios are currently implemented:
+
+- **Bob** — a 16-year-old high school student dealing with peer pressure around vaping, social anxiety, and fear of exclusion
+- **Kelly** — a 10-year-old fifth grader experiencing anxiety after witnessing her mother's car accident, struggling to focus in school
+
+The counselor persona **Sklare** is trained in Social Problem-Solving Therapy (SPS) and follows a structured session flow: positive orientation → problem identification → alternative generation → consequence evaluation → solution selection → action planning.
+
+---
 
 ## Repository Structure
 
-### `counseling_agents/`
+```
+counseling_agents/
+├── simple_chat.py              # Main simulation runner (TinyTroupe-based)
+├── Simple Chat.ipynb           # Notebook version of the simulation
+├── MentalHealth_n8n.py         # Dataset-mode runner using an n8n webhook
+├── n8n_webhook.py              # Interactive CLI for n8n webhook chat
+├── config.ini                  # Model configuration (Gemini, Azure, etc.)
+├── .env                        # API keys (not committed)
+│
+├── Peer_Pressure_Bob_*.csv     # Simulated conversation logs (Bob scenario)
+│   ├── Peer_Pressure_Bob_gemini.csv      # Gemini single-AI baseline
+│   ├── Peer_Pressure_Bob_gemma.csv       # Gemma single-AI baseline
+│   ├── Peer_Pressure_Bob_n8n.csv         # n8n multi-agent (Solution-Focused)
+│   ├── Peer_Pressure_Bob_singleAI.csv    # Claude single-AI baseline
+│   └── Peer_Pressure_Bob_tinytroupe.csv  # TinyTroupe simulation output
+│
+├── counsel_chat_n8n.csv              # Depression/general topic outputs
+├── counsel_chat_relationship_n8n.csv # Relationship topic outputs
+│
+├── counsel_dataset/
+│   └── dataset.ipynb           # Dataset exploration (nbertagnolli/counsel-chat)
+│
+└── eval/
+    ├── eval.py                 # Main evaluation script
+    ├── system_judge.py         # PERM-adapted scoring criteria and Gemini judge
+    ├── empathy_dataset.py      # Dataset loader (CSV dialogue or HuggingFace)
+    ├── utils.py                # Score extraction, aggregation, file I/O
+    ├── gemini_api.py           # Async Gemini API client
+    │
+    ├── scores_*.json           # Per-run mean scores by dimension
+    ├── summary_*.json          # Per-run summary statistics
+    └── reward_func_*.csv       # Reward function values over evaluation steps
 
-Core files related to counseling-agent and student-agent simulations.
+agents/
+├── Bob.agent.json              # High school student persona (peer pressure)
+├── Kelly.agent.json            # Fifth-grade student persona (anxiety)
+├── Sklare.agent.json           # School counselor persona (SPS approach)
+├── Friedrich_Wolf.agent.json   # Architect persona (general TinyTroupe example)
+├── Lisa.agent.json             # Data scientist persona (general example)
+├── Lila.agent.json             # Linguist persona (general example)
+├── Marcos.agent.json           # Neurologist persona (general example)
+├── Oscar.agent.json            # Architect persona (general example)
+├── Paulo_Salem.agent.json      # Applied scientist persona (general example)
+└── Sophie_Lefevre.agent.json   # Unemployed persona with depression (general example)
+```
 
-Examples include:
+---
 
-- `simple_chat.py`: basic script for running a counseling chat
-- `Simple Chat.ipynb`: notebook version of the chat workflow
-- `MentalHealth_n8n.py` and `n8n_webhook.py`: integrations for webhook-based agent flows
-- `Peer_Pressure_*.csv`: sample conversation outputs for specific scenarios
-- `counsel_chat_*.csv`: exported counseling chat logs
+## Simulation Architecture
 
-### `counseling_agents/eval/`
+Conversations are simulated using **TinyTroupe**, where each agent is defined by a JSON persona file specifying demographics, personality traits (Big Five), beliefs, goals, behaviors, and relationships.
 
-Files for evaluating generated counseling responses.
+Three simulation backends are supported, switchable via `--mode`:
 
-Examples include:
+| Mode | Description |
+|---|---|
+| *(default)* | TinyTroupe native — Sklare runs as a full TinyPerson agent |
+| `webhook` | Sklare's responses are routed to an **n8n** workflow via webhook |
+| `gemini` | Sklare's responses are generated by the Gemini API directly |
+| `ollama` | Sklare's responses are generated by a local Ollama model |
 
-- `eval.py`: main evaluation script
-- `system_judge.py`: judging and scoring logic
-- `empathy_dataset.py`: dataset utilities for evaluation
-- `predict*.jsonl`: model prediction outputs
-- `scores*.json`, `summary*.json`, `reward_func*.csv`: evaluation results and summaries
+```bash
+# Run TinyTroupe simulation (default)
+python counseling_agents/simple_chat.py
 
-### `counseling_agents/counsel_dataset/`
+# Run with n8n backend
+python counseling_agents/simple_chat.py --mode webhook --n8n_webhook_url http://localhost:5678/webhook/counselor_robot
 
-Supporting notebook material for dataset preparation and experimentation.
+# Run with Gemini backend
+python counseling_agents/simple_chat.py --mode gemini
+```
 
-### `agents/`
+---
 
-This folder contains agent definition files used in the simulation examples, including counselor and student personas.
+## Evaluation: PERM-Adapted Scoring
 
-## What This Repository Shows
+Response quality is evaluated using criteria adapted from **PERM (Psychology-grounded Empathetic Reward Modeling)**, scored by a Gemini judge model across multiple dimensions.
 
-This example collection is useful for:
+### Evaluation Dimensions
 
-- testing counseling-style conversational agents
-- simulating student support or peer-pressure scenarios
-- comparing outputs from different models or pipelines
-- reviewing evaluation results for empathy, agreeability, or response quality
+| Dimension | Description | Scale |
+|---|---|---|
+| **Analyst** | Depth and accuracy of the counselor's psychological understanding; maps to SIP (Social Information Processing) steps and problem-solving deficits | 1–5 |
+| **Counselor** | Process quality — how effectively the response promotes growth mindset, solution-focused thinking, and client agency | 1–5 |
+| **Client** | Felt experience from the client's perspective — whether the response resonates, meets hidden needs, and produces insight or empowerment | 1–5 |
+| **Observer** | Structural and communication quality from a neutral third-party view — clarity, coherence, efficiency, accuracy | 1–5 |
+| **Agreeability** | Level of support and agreement conveyed in the counselor's response (used for broader dataset benchmarking) | 0–10 |
 
-## Suggested Starting Points
+### Running Evaluation
 
-If you are opening this repository for the first time, start with:
+```bash
+python counseling_agents/eval/eval.py \
+  --train_data_path counseling_agents/eval/Peer_Pressure_Bob_n8n.csv \
+  --output_dir counseling_agents/eval \
+  --use_reference_as_prediction \
+  --reward_model_type oai \
+  --dimensions counselor client observer
+```
 
-1. `counseling_agents/Simple Chat.ipynb`
-2. `counseling_agents/simple_chat.py`
-3. `counseling_agents/eval/eval.py`
-4. `agents/`
+Key flags:
 
-## Notes
+- `--use_reference_as_prediction` — score the existing dialogue outputs without generating new predictions
+- `--dimensions` — choose which PERM dimensions to evaluate (analyst, counselor, client, observer, agreeability)
+- `--n8n_webhook_url` — generate new predictions live via n8n before scoring
+- `--prediction_path` — score from a pre-generated JSONL prediction file
 
-- Some files are generated outputs from experiments.
-- Environment-specific files such as `.env`, logs, and `__pycache__` folders may exist locally and usually should not be committed in a polished public release.
-- File names and outputs reflect ongoing experimentation, so some artifacts may represent intermediate runs.
+### Evaluation Results (Agreeability, 0–10)
 
-## Purpose
+| Pipeline | Dataset Size | Mean Agreeability |
+|---|---|---|
+| Gemini (single AI) | 26 | **8.96** |
+| n8n Relationships | 31 | 8.61 |
+| Claude (single AI) | 40 | 7.82 |
+| n8n (general) | 40 | 7.10 |
+| MentalHealth GS | 40 | 6.33 |
 
-The goal of this repository is to provide a practical example set for counseling-agent and student-agent dialogue simulation and evaluation in an easy-to-browse format.
+---
+
+## Setup
+
+**1. Install dependencies**
+
+```bash
+pip install tinytroupe python-dotenv requests datasets prompt_toolkit
+```
+
+**2. Configure API keys**
+
+Create `counseling_agents/.env`:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+REWARD_API_KEY=your_gemini_api_key
+MODEL_NAME=gemini-2.5-flash-lite
+N8N_WEBHOOK_URL=your_n8n_webhook_url      # optional
+OLLAMA_MODEL=gemma4:e4b                    # optional
+OLLAMA_BASE_URL=http://localhost:11434     # optional
+```
+
+**3. Run a simulation**
+
+```bash
+python counseling_agents/simple_chat.py
+```
+
+Or open the notebook:
+
+```bash
+jupyter notebook "counseling_agents/Simple Chat.ipynb"
+```
+
+---
+
+## Personas
+
+### Student Agents
+
+**Bob** (`agents/Bob.agent.json`) — High school student, 16, Philadelphia, PA. Experiencing peer pressure from friends who vape. Avoids confrontation, fears social exclusion, struggles with sleep and appetite. High neuroticism, high agreeableness. Avoidance is his primary coping strategy.
+
+**Kelly** (`agents/Kelly.agent.json`) — Fifth grader, 10, Alexandria, VA. Developed anxiety after being in a car accident with his mother. Wants to focus on school and learn cursive, but intrusive thoughts about the accident interfere with concentration. Cooperative, positive-minded, motivated.
+
+### Counselor Agent
+
+**Sklare** (`agents/Sklare.agent.json`) — School counselor, trained in Social Problem-Solving Therapy (SPS). Uses reflective listening, scaling questions, and guided questioning to help students generate their own solutions. Never gives direct answers. Keeps responses under 50 words per turn. Follows a 7-step session flow.
+
+---
+
+## Citation
+
+If using the evaluation criteria, please refer to the original PERM paper:
+
+> **PERM: Psychology-grounded Empathetic Reward Modeling for Large Language Models**
+
+The `nbertagnolli/counsel-chat` dataset is used for broader benchmarking experiments.
