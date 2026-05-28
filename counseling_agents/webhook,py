@@ -1,0 +1,25 @@
+import requests
+import json
+from prompt_toolkit import PromptSession
+
+# Replace with your actual production webhook URL from n8n
+url = "http://localhost:5678/webhook-test/counselor_robot"
+
+
+# Optional: keep TCP connection alive across messages
+http = requests.Session()
+session = PromptSession()
+
+while True:
+    user_input = session.prompt("User: ")
+    # Data to send
+    payload = {
+        "chatInput": user_input
+    }
+    # Send POST request
+    response = requests.post(url, json=payload)
+    # Print response from n8n
+    print("Status code:", response.status_code)
+    response = response.json()
+    print("Chatbot:", response[0].get("output"))
+

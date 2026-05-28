@@ -1,0 +1,10 @@
+{
+  "dataset_size": 31,
+  "dimensions": [
+    "agreeability"
+  ],
+  "mean_final_score_mean": 0.8612903225806449,
+  "mean_final_score_harmonic": 0.8612903225806449,
+  "mean_final_score_geometric": 0.8612903225806449,
+  "mean_agreeability": 8.612903225806452
+}

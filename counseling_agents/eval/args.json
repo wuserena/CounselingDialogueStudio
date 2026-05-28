@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "train_data_path": "C:\\Users\\bai\\tinytroupe\\examples\\counseling_agents\\eval\\counsel_chat_relationship_n8n.csv",
+  "use_huggingface_dataset": false,
+  "num_train_samples": 41,
+  "output_dir": "C:\\\\Users\\\\bai\\\\tinytroupe\\\\examples\\\\counseling_agents\\\\eval",
+  "prediction_path": null,
+  "use_reference_as_prediction": true,
+  "n8n_webhook_url": null,
+  "n8n_input_key": "chatInput",
+  "n8n_timeout_sec": 120,
+  "prediction_generation_kwargs": {},
+  "reward_model_type": "oai",
+  "reward_generation_kwargs": {},
+  "calculate_score_mode": "mean",
+  "calculate_score_weights": [],
+  "dimensions": [
+    "agreeability"
+  ],
+  "config_file": null
+}

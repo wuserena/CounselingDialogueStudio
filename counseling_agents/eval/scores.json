@@ -1,0 +1,15 @@
+{
+  "analyst": [
+    2.2
+  ],
+  "counselor": [
+    1.4
+  ],
+  "client": [
+    3.0
+  ],
+  "observer": [
+    2.125
+  ],
+  "standby": []
+}

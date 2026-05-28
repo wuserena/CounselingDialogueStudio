@@ -1,0 +1,8 @@
+{
+  "dataset_size": 5,
+  "mean_analyst": 2.0,
+  "mean_counselor": 2.0,
+  "mean_client": 2.2,
+  "mean_observer": 4.4,
+  "mean_final_score": 0.53
+}
